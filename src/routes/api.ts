@@ -166,4 +166,10 @@ export const apiRoute = {
   },
   /* NFE */
   brasilNfeListarEBaixar: "/brasil-nfe/notas/listar-e-baixar",
+  /* CRYPTOTECH */
+  cryptotechAccount: "/user/cryptotech/account",
+  cryptotechOrders: "/orders/cryptotech",
+  createCryptotechOrder: "/orders/cryptotech",
+  cryptotechOrderStatus: (id: string) => `/orders/${encodeURIComponent(id)}/status/advance`,
+  cryptotechCancelOrder: (id: string) => `/orders/${encodeURIComponent(id)}/cancel`,
 };

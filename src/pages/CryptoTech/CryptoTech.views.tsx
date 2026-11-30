@@ -7,18 +7,16 @@ import { AnimateSnake } from "./components/AnimateSnake";
 import { FloatingWhatsApp } from "./components/FloatingWhatsApp";
 import { Navbar } from "./components/Navbar";
 import "./cryptoTech.css";
-import { SectionDigitalAssetsSale } from "./Sections/SectionDigitalAssetsSale";
 import { SectionForm } from "./Sections/SectionForm";
 import { SectionInfo } from "./Sections/SectionInfo";
 import { SectionIntroduction } from "./Sections/SectionIntroduction";
-import { SectionSell } from "./Sections/SectionSell";
 
 export const CryptoTech = () => {
   const { t: translator } = useTranslation();
   const navigate = useNavigate();
   const h = (t: string) => translator(`header.${t}`);
   const t = (t: string) => translator(`cryptotech.${t}`);
-  const nav = [h("home"), h("services"), h("info"), h("support")];
+  const nav = [h("home"), h("services"), h("support")];
 
   return (
     <div className="relative flex h-fit w-full flex-col gap-16 overflow-hidden bg-background-black px-5">
@@ -74,10 +72,9 @@ export const CryptoTech = () => {
       </header>
       <SectionIntroduction />
       <SectionForm />
-      <div className="flex flex-col gap-2 lg:flex-row lg:gap-0" id="services">
+      {/* <div className="flex flex-col gap-2 lg:flex-row lg:gap-0" id="services">
         <SectionDigitalAssetsSale />
-      </div>
-      <SectionSell />
+      </div> */}
       <SectionInfo />
       <section className="flex w-full flex-col justify-between gap-6 font-extrabold text-white">
         <h2>{t("about")}</h2>
@@ -118,20 +115,20 @@ export const CryptoTech = () => {
             <h6>{t("pld")}</h6>
           </a>
           <a
-            href="/policy/prs.pdf"
+            href="/policy/pld.pdf"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:cursor-pointer hover:text-primary"
           >
-            <h6>Política de Responsabilidade Socioambiental</h6>
+            <h6>Política de Responsabilidade Socioambiental (Em Manutenção, PLD por enquanto)</h6>
           </a>
           <a
-            href="/policy/ce.pdf"
+            href="/policy/pld.pdf"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:cursor-pointer hover:text-primary"
           >
-            <h6>Código de Ética</h6>
+            <h6>Código de Ética (Em Manutenção, PLD por enquanto)</h6>
           </a>
         </div>
         <div className="flex flex-col text-center">

@@ -15,8 +15,6 @@ export const Navbar = ({ nav, footer }: INavbar) => {
       message("I would like help to understand about your company");
     } else if (item === "Services") {
       window.location.href = "#services";
-    } else if (item === "Info") {
-      window.location.href = "#info";
     } else {
       window.location.href = "#home";
     }

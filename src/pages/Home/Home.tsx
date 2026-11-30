@@ -5,6 +5,7 @@ import { InputX } from "src/components/Form/Input/InputX";
 import { IconX } from "src/components/Icons/IconX";
 import { ConfirmationModalButton } from "src/components/Modal/ConfirmationModalButton";
 import { useAccessControl } from "src/routes/context/AccessControl";
+import { CryptotechTrading } from "./components/Cryptotech/CryptotechTrading";
 import { EditOrderModal } from "./components/EditOrderModal";
 import { GenerateContractButton } from "./components/GenerateContractButton";
 import { generateNfseLoteXlsx } from "./components/generateNfseLoteXlsx";
@@ -300,205 +301,208 @@ export const Home = () => {
   };
 
   return (
-    <div className="flex h-fit w-full flex-col gap-3 rounded-16 bg-white p-4 shadow-2xl">
-      <div className="flex items-center gap-5">
-        <h3 className="text-28 font-bold">Ordens</h3>
-        {acesso === "Master" && <Button onClick={() => setShowModal(true)}>IN1888</Button>}
-      </div>
-      <div className="flex flex-col items-center justify-center gap-4 md:flex-row">
-        <InputX
-          title="Data Início"
-          typ="date"
-          value={startDate}
-          onChange={(e) => setStartDate(e.target.value)}
-          required
-        />
-        <InputX
-          title="Data Final"
-          typ="date"
-          value={endDate}
-          onChange={(e) => setEndDate(e.target.value)}
-          required
-        />
-      </div>
-      <div className="flex w-full flex-col gap-2">
-        {users.length > 0 && acesso !== "User" && (
+    <div className="flex w-full flex-col gap-4">
+      <div className="flex h-fit w-full flex-col gap-3 rounded-16 bg-white p-4 shadow-2xl">
+        <div className="flex items-center gap-5">
+          <h3 className="text-28 font-bold">Ordens</h3>
+          {acesso === "Master" && <Button onClick={() => setShowModal(true)}>IN1888</Button>}
+        </div>
+        <div className="flex flex-col items-center justify-center gap-4 md:flex-row">
           <InputX
-            title="Compradores"
-            placeholder="Selecione um comprador"
-            value={buyer === " N/A" ? "" : buyer}
-            onChange={(e) => setBuyer(e.target.value)}
-            busca
-            options={users}
+            title="Data Início"
+            typ="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            required
           />
-        )}
-        <Button onClick={handleOrder} disabled={startDate.length !== 10 || endDate.length !== 10}>
-          Filtrar
-        </Button>
-        {validationDates && (
-          <>
-            <Button onClick={handleGenerate}>Gerar IN188</Button>
-            <Button onClick={handleGenerateDeCriptoVendas}>Gerar DeCripto Vendas</Button>
-            {acesso === "Master" && validationEmptyBuyers && (
-              <>
-                {showFortnightButton && (
-                  <Button onClick={() => fortnigthlyFiduciaTable(filteredData)}>
-                    Tabela Quinzenal
-                  </Button>
-                )}
-                {showMonthlyButton && (
-                  <Button onClick={() => mensalFiduciaTable(filteredData)}>Tabela Mensal</Button>
-                )}
-              </>
-            )}
-          </>
-        )}
-        {validationDates && acesso === "Master" && (
-          <>
-            <Button onClick={exportSalesInvoiceCsv}>Exportar CSV Nota Fiscal Vendas</Button>
-            <Button onClick={exportRpsNfseTxt}>Exportar TXT RPS NFS-e V.002</Button>
-            <Button
-              onClick={handleDownloadNotasXml}
-              disabled={isDownloading || startDate.length !== 10 || endDate.length !== 10}
-            >
-              {isDownloading ? "Baixando notas fiscais..." : "Obter notas fiscais em XML"}
-            </Button>
-          </>
-        )}
-        {validationDates && <Button onClick={() => handleReceipt(filteredData)}>Recibo</Button>}
-      </div>
-
-      {isLoading && <p>Carregando...</p>}
-      {error && <p>Erro ao carregar dados</p>}
-
-      {filteredData && (
-        <div>
-          <h6>Quantidade de ordens: {filteredData.length}</h6>
-          <h6>Vendas: {totalVendas.toFixed(2)} BRL</h6>
-          <h6>Compras: {totalCompras.toFixed(2)} BRL</h6>
-          {acesso !== "User" && (
+          <InputX
+            title="Data Final"
+            typ="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            required
+          />
+        </div>
+        <div className="flex w-full flex-col gap-2">
+          {users.length > 0 && acesso !== "User" && (
+            <InputX
+              title="Compradores"
+              placeholder="Selecione um comprador"
+              value={buyer === " N/A" ? "" : buyer}
+              onChange={(e) => setBuyer(e.target.value)}
+              busca
+              options={users}
+            />
+          )}
+          <Button onClick={handleOrder} disabled={startDate.length !== 10 || endDate.length !== 10}>
+            Filtrar
+          </Button>
+          {validationDates && (
             <>
-              <h6>Preço Médio de Compra em USDT/USDC: {precoMedioCompra.toFixed(2)} BRL</h6>
-              <h6>Preço Médio de Venda em USDT/USDC: {precoMedioVenda.toFixed(2)} BRL</h6>
+              <Button onClick={handleGenerate}>Gerar IN188</Button>
+              <Button onClick={handleGenerateDeCriptoVendas}>Gerar DeCripto Vendas</Button>
+              {acesso === "Master" && validationEmptyBuyers && (
+                <>
+                  {showFortnightButton && (
+                    <Button onClick={() => fortnigthlyFiduciaTable(filteredData)}>
+                      Tabela Quinzenal
+                    </Button>
+                  )}
+                  {showMonthlyButton && (
+                    <Button onClick={() => mensalFiduciaTable(filteredData)}>Tabela Mensal</Button>
+                  )}
+                </>
+              )}
             </>
           )}
-          {valorTotalNFE > 0 && (
-            <div className="rounded bg-green-50 px-3 py-2 text-sm font-semibold text-green-700">
-              Total das notas fiscais geradas:{" "}
-              {valorTotalNFE.toLocaleString("pt-BR", {
-                style: "currency",
-                currency: "BRL",
-              })}
-            </div>
-          )}
-          {/* Listar as ordens agrupadas por exchange */}
-          {Object.keys(groupedTransactions).map((exchange) => (
-            <div key={exchange} className="mb-4">
-              <h4
-                className="cursor-pointer text-blue-600"
-                onClick={() => toggleExchangeVisibility(exchange)}
+          {validationDates && acesso === "Master" && (
+            <>
+              <Button onClick={exportSalesInvoiceCsv}>Exportar CSV Nota Fiscal Vendas</Button>
+              <Button onClick={exportRpsNfseTxt}>Exportar TXT RPS NFS-e V.002</Button>
+              <Button
+                onClick={handleDownloadNotasXml}
+                disabled={isDownloading || startDate.length !== 10 || endDate.length !== 10}
               >
-                {exchange} ({groupedTransactions[exchange].length} ordens)
-              </h4>
-              {visibleExchanges[exchange] && (
-                <div className="flex flex-row flex-wrap gap-2">
-                  {groupedTransactions[exchange].map((transaction: any) => (
-                    <div
-                      key={transaction.numeroOrdem}
-                      className="my-1.5 w-full rounded-8 border-1 border-edge-primary p-4 sm:w-72"
-                    >
-                      <div className="mb-2 flex items-start justify-between gap-2">
-                        <p className="max-w-[250px] truncate">
-                          <strong>Ordem:</strong> {transaction.numeroOrdem}
-                        </p>
-
-                        {acesso === "Master" && (
-                          <div className="flex gap-2">
-                            <IconX
-                              name="Editar"
-                              icon={
-                                <PencilSimple
-                                  className="cursor-pointer rounded-6 hover:bg-secundary hover:text-write-primary"
-                                  width={19.45}
-                                  height={20}
-                                  weight="regular"
-                                  onClick={() => handleEditOrder(transaction)}
-                                />
-                              }
-                            />
-                            <IconX
-                              name="Excluir"
-                              icon={
-                                <Trash
-                                  className="cursor-pointer rounded-6 text-variation-error hover:bg-secundary hover:text-write-primary"
-                                  width={19.45}
-                                  height={20}
-                                  weight="regular"
-                                  onClick={() => handleDeleteOrderClick(transaction)}
-                                />
-                              }
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <p>
-                        <strong>Data/Hora:</strong> {transaction.dataHora}
-                      </p>
-                      <p>
-                        <p className="max-w-[250px] truncate">
-                          <strong>Usuário:</strong> {transaction.User?.name}
-                        </p>
-                        <strong>Ativo:</strong> {transaction.ativo}
-                      </p>
-                      <p>
-                        <strong>Quantidade:</strong> {transaction.quantidade}
-                      </p>
-                      <p>
-                        <strong>Valor:</strong> {transaction.valor}
-                      </p>
-                      <p>
-                        <strong>Valor Token:</strong> {transaction.valorToken}
-                      </p>
-                      <p>
-                        <strong>Taxa:</strong> {transaction.taxa === "" ? 0 : transaction.taxa}
-                      </p>
-                      <p>
-                        <strong>Tipo:</strong> {transaction.tipo}
-                      </p>
-                      <div className="mt-3">
-                        <GenerateContractButton transaction={transaction} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+                {isDownloading ? "Baixando notas fiscais..." : "Obter notas fiscais em XML"}
+              </Button>
+            </>
+          )}
+          {validationDates && <Button onClick={() => handleReceipt(filteredData)}>Recibo</Button>}
         </div>
-      )}
 
-      {showModal && (
-        <>
-          <IN1888 onClose={() => setShowModal(false)} />
-        </>
-      )}
+        {isLoading && <p>Carregando...</p>}
+        {error && <p>Erro ao carregar dados</p>}
 
-      {showDeleteConfirmation && transactionToDelete && (
-        <ConfirmationModalButton
-          text={`Tem certeza que deseja excluir a ordem ${transactionToDelete.numeroOrdem}?`}
-          onConfirm={handleConfirmDelete}
-          onCancel={handleCancelDelete}
-        />
-      )}
+        {filteredData && (
+          <div>
+            <h6>Quantidade de ordens: {filteredData.length}</h6>
+            <h6>Vendas: {totalVendas.toFixed(2)} BRL</h6>
+            <h6>Compras: {totalCompras.toFixed(2)} BRL</h6>
+            {acesso !== "User" && (
+              <>
+                <h6>Preço Médio de Compra em USDT/USDC: {precoMedioCompra.toFixed(2)} BRL</h6>
+                <h6>Preço Médio de Venda em USDT/USDC: {precoMedioVenda.toFixed(2)} BRL</h6>
+              </>
+            )}
+            {valorTotalNFE > 0 && (
+              <div className="rounded bg-green-50 px-3 py-2 text-sm font-semibold text-green-700">
+                Total das notas fiscais geradas:{" "}
+                {valorTotalNFE.toLocaleString("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                })}
+              </div>
+            )}
+            {/* Listar as ordens agrupadas por exchange */}
+            {Object.keys(groupedTransactions).map((exchange) => (
+              <div key={exchange} className="mb-4">
+                <h4
+                  className="cursor-pointer text-blue-600"
+                  onClick={() => toggleExchangeVisibility(exchange)}
+                >
+                  {exchange} ({groupedTransactions[exchange].length} ordens)
+                </h4>
+                {visibleExchanges[exchange] && (
+                  <div className="flex flex-row flex-wrap gap-2">
+                    {groupedTransactions[exchange].map((transaction: any) => (
+                      <div
+                        key={transaction.numeroOrdem}
+                        className="my-1.5 w-full rounded-8 border-1 border-edge-primary p-4 sm:w-72"
+                      >
+                        <div className="mb-2 flex items-start justify-between gap-2">
+                          <p className="max-w-[250px] truncate">
+                            <strong>Ordem:</strong> {transaction.numeroOrdem}
+                          </p>
 
-      {showEditModal && transactionToEdit && (
-        <EditOrderModal
-          order={transactionToEdit}
-          onClose={handleCloseEditModal}
-          onSubmit={handleEditSubmit}
-        />
-      )}
+                          {acesso === "Master" && (
+                            <div className="flex gap-2">
+                              <IconX
+                                name="Editar"
+                                icon={
+                                  <PencilSimple
+                                    className="cursor-pointer rounded-6 hover:bg-secundary hover:text-write-primary"
+                                    width={19.45}
+                                    height={20}
+                                    weight="regular"
+                                    onClick={() => handleEditOrder(transaction)}
+                                  />
+                                }
+                              />
+                              <IconX
+                                name="Excluir"
+                                icon={
+                                  <Trash
+                                    className="cursor-pointer rounded-6 text-variation-error hover:bg-secundary hover:text-write-primary"
+                                    width={19.45}
+                                    height={20}
+                                    weight="regular"
+                                    onClick={() => handleDeleteOrderClick(transaction)}
+                                  />
+                                }
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        <p>
+                          <strong>Data/Hora:</strong> {transaction.dataHora}
+                        </p>
+                        <p>
+                          <p className="max-w-[250px] truncate">
+                            <strong>Usuário:</strong> {transaction.User?.name}
+                          </p>
+                          <strong>Ativo:</strong> {transaction.ativo}
+                        </p>
+                        <p>
+                          <strong>Quantidade:</strong> {transaction.quantidade}
+                        </p>
+                        <p>
+                          <strong>Valor:</strong> {transaction.valor}
+                        </p>
+                        <p>
+                          <strong>Valor Token:</strong> {transaction.valorToken}
+                        </p>
+                        <p>
+                          <strong>Taxa:</strong> {transaction.taxa === "" ? 0 : transaction.taxa}
+                        </p>
+                        <p>
+                          <strong>Tipo:</strong> {transaction.tipo}
+                        </p>
+                        <div className="mt-3">
+                          <GenerateContractButton transaction={transaction} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {showModal && (
+          <>
+            <IN1888 onClose={() => setShowModal(false)} />
+          </>
+        )}
+
+        {showDeleteConfirmation && transactionToDelete && (
+          <ConfirmationModalButton
+            text={`Tem certeza que deseja excluir a ordem ${transactionToDelete.numeroOrdem}?`}
+            onConfirm={handleConfirmDelete}
+            onCancel={handleCancelDelete}
+          />
+        )}
+
+        {showEditModal && transactionToEdit && (
+          <EditOrderModal
+            order={transactionToEdit}
+            onClose={handleCloseEditModal}
+            onSubmit={handleEditSubmit}
+          />
+        )}
+      </div>
+      <CryptotechTrading />
     </div>
   );
 };
