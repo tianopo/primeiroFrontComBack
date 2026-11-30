@@ -544,6 +544,23 @@ export const PixToolModal = ({
     { label: "ISPB", value: dictData?.ispb ?? "-" },
     { label: "Code", value: dictData?.code ?? "-" },
   ];
+
+  const copiarDadosPix = async (value: string) => {
+    if (!value.trim()) return;
+
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success("Copiado!");
+    } catch {
+      toast.error("Não foi possível copiar. Copie o conteúdo manualmente.");
+    }
+  };
+
+  const nomeParaCopiar = dictData?.name?.trim() ?? "";
+  const documentoParaCopiar = String(dictData?.document?.number ?? "")
+    .trim()
+    .replace(/[.\-/\s]/g, "");
+
   return (
     <Modal onClose={handleClose} title="Pix out" fit>
       <div className="flex max-h-[78vh] w-full min-w-0 flex-col gap-4 overflow-y-auto pr-1 md:max-h-none md:overflow-visible md:pr-0">
@@ -611,6 +628,40 @@ export const PixToolModal = ({
             <div className="flex max-h-[260px] flex-col gap-3 overflow-y-auto rounded-xl border border-gray-200 p-4 md:max-h-none md:overflow-visible">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold text-gray-900">Consulta</h3>
+                {dictReady && dictData && (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="rounded-lg bg-blue-700 px-3 py-2 text-sm text-white disabled:opacity-50"
+                      disabled={!nomeParaCopiar}
+                      onClick={() => void copiarDadosPix(nomeParaCopiar)}
+                    >
+                      Copiar nome
+                    </button>
+
+                    <button
+                      type="button"
+                      className="rounded-lg bg-blue-700 px-3 py-2 text-sm text-white disabled:opacity-50"
+                      disabled={!documentoParaCopiar}
+                      onClick={() => void copiarDadosPix(documentoParaCopiar)}
+                    >
+                      Copiar documento
+                    </button>
+
+                    <button
+                      type="button"
+                      className="rounded-lg border border-blue-700 px-3 py-2 text-sm text-blue-700 disabled:opacity-50"
+                      disabled={!nomeParaCopiar || !documentoParaCopiar}
+                      onClick={() =>
+                        void copiarDadosPix(
+                          `Nome: ${nomeParaCopiar}\nDocumento: ${documentoParaCopiar}`,
+                        )
+                      }
+                    >
+                      Copiar nome e documento
+                    </button>
+                  </div>
+                )}
                 {dictPending && <span className="text-sm text-gray-500">Consultando...</span>}
                 {dictReady && (
                   <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">

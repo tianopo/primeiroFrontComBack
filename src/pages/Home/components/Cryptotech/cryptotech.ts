@@ -162,10 +162,11 @@ export const splitCounterparty = (counterparty: string) => {
 
 export const formatQuote = (value: string, fiat: string = "BRL"): string => {
   const price = units(value, 18);
-  const cents = (price + scale(16) / BigInt(3)) / scale(16);
-  return price > BigInt(0) && cents === BigInt(0)
-    ? `< 0,01 ${fiat}`
-    : formatMoney(decimal(cents, 2), fiat);
+  const divisor = scale(15);
+  const rounded = (price + divisor / BigInt(2)) / divisor;
+  return price > BigInt(0) && rounded === BigInt(0)
+    ? `< 0,001 ${fiat}`
+    : formatMoney(decimal(rounded, 3), fiat);
 };
 
 export const formatMoney = (value: string, fiat: string = "BRL") =>
