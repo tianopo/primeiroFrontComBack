@@ -155,14 +155,14 @@ export const useChangeCryptotechOrder = (session: string) => {
     await client.cancelQueries({ queryKey: key });
     client.setQueryData<Order[]>(key, (current) =>
       (current ?? []).flatMap((order) =>
-        order.id !== id ? [order] : status && status !== "Concluido" ? [{ ...order, status }] : [],
+        order.id !== id ? [order] : status && status !== "Concluído" ? [{ ...order, status }] : [],
       ),
     );
   };
   const status = useMutation({
     mutationFn: async (payload: {
       id: string;
-      status: "Paid" | "Concluido";
+      status: "Paid" | "Concluído";
     }): Promise<Pick<Order, "id" | "status">> =>
       (
         await api().patch<Pick<Order, "id" | "status">>(
@@ -174,7 +174,7 @@ export const useChangeCryptotechOrder = (session: string) => {
     onSuccess: async (order) => {
       await update(order.id, order.status);
       toast.success(
-        order.status === "Concluido"
+        order.status === "Concluído"
           ? "Ordem concluída."
           : "Envio informado. Aguarde a conferência da Cryptotech.",
       );

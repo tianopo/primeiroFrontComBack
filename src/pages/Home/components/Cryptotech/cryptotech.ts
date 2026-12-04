@@ -28,7 +28,7 @@ export const FIATS = ["BRL", "USD", "EUR"] as const;
 export type Asset = (typeof ASSETS)[number];
 export type Fiat = (typeof FIATS)[number];
 export type Operation = "BUY" | "SELL";
-export type Status = "Pending" | "Paid" | "Concluido";
+export type Status = "Pending" | "Paid" | "Concluído";
 export type Account = {
   userId: string;
   name: string;
@@ -120,7 +120,12 @@ export const calculate = (
   if (cents > BigInt("999999999999")) throw new Error("Valor acima do limite desta aplicação.");
   if (reference <= BigInt(0)) throw new Error("Cotação indisponível.");
   const reduced = ["DAI", "USDC", "USDT", "FDUSD"].includes(asset);
-  const bps = cents < BigInt(20000) ? 1000 : cents < BigInt(100000) || !reduced ? 300 : 30;
+  const bps =
+    cents < BigInt(20000)
+      ? 1000 // Abaixo de R$ 200: 10%
+      : cents < BigInt(100000) || !reduced
+        ? 300 // De R$ 200 até R$ 999,99 ou outros ativos: 3%
+        : 100; // A partir de R$ 1.000 nos ativos acima: 0,3%
   const base = BigInt(10000);
   const factor = base + BigInt(operation === "BUY" ? bps : -bps);
   const unitPrice = (reference * factor + base / BigInt(2)) / base;

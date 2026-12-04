@@ -1,64 +1,88 @@
 import { useRef, useState } from "react";
+import { toast } from "react-toastify";
 import { ConfirmationModalButton } from "src/components/Modal/ConfirmationModalButton";
 import { cryptotechError, useChangeCryptotechOrder } from "../../hooks/useCryptotech";
-import { buttonClass, Detail, PaymentInstructions, PolicyLinks } from "./OrderDetails";
+import { buttonClass, Detail, PolicyLinks } from "./OrderDetails";
 import {
-  decimal,
+  BSC_ADDRESS,
   formatAsset,
   formatMoney,
+  PIX_KEY,
   record,
   splitCounterparty,
-  units,
   type Order,
 } from "./cryptotech";
+
+type ActiveOrder = Omit<Order, "User"> & {
+  User: {
+    name: string;
+    document: string;
+    Accounts?: { counterparty: string }[];
+  } | null;
+  apelido?: string;
+  pixKey?: string;
+};
+
+type OrderAction = "Paid" | "Concluído" | "cancel";
+
 export const CryptotechActiveOrders = ({
   orders,
   session,
   master,
   document,
 }: {
-  orders: Order[];
+  orders: ActiveOrder[];
   session: string;
   master: boolean;
   document: string;
 }) => {
-  const [cancelOrder, setCancelOrder] = useState<Order | null>(null);
   const change = useChangeCryptotechOrder(session);
   const locked = useRef(false);
   const busy = change.status.isPending || change.cancel.isPending;
   const visible = master ? orders : orders.filter((order) => order.User?.document === document);
-  const act = async (order: Order, action: "Paid" | "Concluido" | "cancel") => {
+  const copiar = async (value: string) => {
+    if (!value.trim()) return;
+
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success("Copiado!");
+    } catch {
+      toast.error("Não foi possível copiar. Copie o conteúdo manualmente.");
+    }
+  };
+
+  const [confirmation, setConfirmation] = useState<{
+    order: ActiveOrder;
+    action: OrderAction;
+  } | null>(null);
+
+  const requestAction = (order: ActiveOrder, action: OrderAction) => {
     if (busy || locked.current) return;
-    if (action === "cancel") {
-      setCancelOrder(order);
-      return;
-    }
-    const message =
-      action === "Concluido"
-        ? "Concluir esta ordem após conferir o pagamento e a entrega dos ativos?"
-        : "Você já enviou o pagamento ou os criptoativos desta ordem?";
-    if (!window.confirm(message)) return;
+    setConfirmation({ order, action });
+  };
+
+  const confirmAction = async () => {
+    if (!confirmation || busy || locked.current) return;
+
     locked.current = true;
+
     try {
-      await change.status.mutateAsync({ id: order.id, status: action });
+      const { order, action } = confirmation;
+
+      if (action === "cancel") {
+        await change.cancel.mutateAsync(order.id);
+      } else {
+        await change.status.mutateAsync({ id: order.id, status: action });
+      }
+
+      setConfirmation(null);
     } catch {
-      /* O hook apresenta a falha. */
+      // O hook mostra o erro; o modal permanece aberto.
     } finally {
       locked.current = false;
     }
   };
-  const confirmCancel = async () => {
-    if (!cancelOrder || busy || locked.current) return;
-    locked.current = true;
-    try {
-      await change.cancel.mutateAsync(cancelOrder.id);
-      setCancelOrder(null);
-    } catch {
-      /* O hook apresenta a falha. */
-    } finally {
-      locked.current = false;
-    }
-  };
+
   return (
     <section className="flex w-full flex-col gap-3" aria-label="Ordens Cryptotech em andamento">
       <h3 className="text-lg font-bold">
@@ -68,22 +92,40 @@ export const CryptotechActiveOrders = ({
       {visible.map((order) => {
         const metadata = record(order.detalhes);
         const operation = order.tipo === "vendas" ? "BUY" : "SELL";
-        let address = {
-          wallet: "Não registrada nesta ordem",
-          network: "Não registrada nesta ordem",
-        };
-        try {
-          if (typeof metadata.apelido === "string") address = splitCounterparty(metadata.apelido);
-        } catch {
-          /* Ordens antigas sem carteira registrada. */
+
+        const registeredNicknames = [
+          ...new Set(
+            (order.User?.Accounts ?? [])
+              .map((account) => account.counterparty.trim())
+              .filter(Boolean),
+          ),
+        ];
+
+        const candidates = [
+          metadata.apelido,
+          order.apelido,
+          registeredNicknames.length === 1 ? registeredNicknames[0] : undefined,
+        ];
+
+        let address: ReturnType<typeof splitCounterparty> | null = null;
+
+        for (const nickname of candidates) {
+          if (typeof nickname !== "string" || !nickname.trim()) continue;
+
+          try {
+            address = splitCounterparty(nickname);
+            break;
+          } catch {
+            // Tenta o próximo apelido disponível.
+          }
         }
-        let settlement = order.valor;
-        try {
-          if (operation === "SELL" && metadata.versao === 1)
-            settlement = decimal(units(order.valor, 2) - units(order.taxa, 2), 2);
-        } catch {
-          /* Preserva o valor original em registros antigos. */
-        }
+
+        const pixKey =
+          [metadata.pixKey, metadata.chavePix, order.pixKey]
+            .find((value): value is string => typeof value === "string" && Boolean(value.trim()))
+            ?.trim() || PIX_KEY;
+
+        const paymentDestination = operation === "BUY" ? pixKey : BSC_ADDRESS;
         return (
           <article key={order.id} className="rounded-6 border border-gray-300 p-4">
             <Detail label="Número da ordem">{order.numeroOrdem}</Detail>
@@ -98,29 +140,55 @@ export const CryptotechActiveOrders = ({
             </Detail>
             <Detail label="Nome completo">{order.User?.name ?? "Não informado"}</Detail>
             <Detail label="Documento">{order.User?.document ?? "Não informado"}</Detail>
-            <Detail label={operation === "BUY" ? "Carteira de recebimento" : "Carteira cadastrada"}>
-              {address.wallet}
-            </Detail>
-            <Detail label="Rede blockchain">{address.network}</Detail>
+            {address ? (
+              <>
+                <Detail
+                  label={operation === "BUY" ? "Carteira de recebimento" : "Carteira cadastrada"}
+                >
+                  <span className="break-all font-mono text-lg font-bold text-blue-900">
+                    {address.wallet}
+                  </span>
+                </Detail>
+
+                <Detail label="Rede blockchain">{address.network}</Detail>
+              </>
+            ) : (
+              <p className="my-2 font-semibold text-amber-800">
+                Cadastre carteira e rede no apelido da conta CRYPTOTECH.
+              </p>
+            )}
             <Detail label="Quantidade">
               {order.quantidade} {order.ativo}
             </Detail>
-            <Detail label={metadata.versao === 1 ? "Valor bruto" : "Valor da ordem"}>
-              {formatMoney(order.valor)}
-            </Detail>
+
+            <Detail label="Valor da ordem">{formatMoney(order.valor)}</Detail>
+
             <Detail label="Taxa de processamento estimada">{formatMoney(order.taxa)}</Detail>
-            {metadata.versao === 1 && (
-              <Detail label={operation === "BUY" ? "Cliente paga" : "Cliente recebe líquido"}>
-                {formatMoney(settlement)}
-              </Detail>
-            )}
-            <Detail label="Aceitou os termos e a política de privacidade">
-              {metadata.aceitouTermos === true ? "SIM" : "Não informado nesta ordem"}
-            </Detail>
+            <Detail label="Aceitou os termos e a política de privacidade">SIM</Detail>
             <p className="my-2 text-sm">
               <PolicyLinks />
             </p>
-            <PaymentInstructions operation={operation} asset={order.ativo} />
+            <div className="my-3 rounded-xl border-2 border-blue-300 bg-blue-50 p-4">
+              <p className="mb-2 font-semibold">
+                {operation === "BUY" ? "Chave Pix da ordem" : "Carteira da Cryptotech para envio"}
+              </p>
+
+              <p className="mb-3 select-all break-all font-mono text-lg font-bold text-blue-950">
+                {paymentDestination}
+              </p>
+
+              {operation === "SELL" && (
+                <p className="mb-3 font-semibold">Rede: BSC (BNB Smart Chain)</p>
+              )}
+
+              <button
+                type="button"
+                className={buttonClass}
+                onClick={() => void copiar(paymentDestination)}
+              >
+                {operation === "BUY" ? "Copiar chave Pix" : "Copiar carteira"}
+              </button>
+            </div>
             <p className="my-3 text-sm">
               {operation === "BUY"
                 ? "Depois de pagar o Pix, informe o pagamento. A Cryptotech conferirá o recebimento antes de enviar os ativos."
@@ -129,14 +197,17 @@ export const CryptotechActiveOrders = ({
               os custos antes da transferência.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
+              {order.status === "Paid" && (
+                <p className="mb-3 font-semibold">
+                  Envio informado. Aguarde a conferência; não envie os valores novamente.
+                </p>
+              )}
               {order.status === "Pending" && (master || order.User?.document === document) && (
                 <button
                   type="button"
                   className={buttonClass}
                   disabled={busy}
-                  onClick={() => {
-                    void act(order, "Paid");
-                  }}
+                  onClick={() => requestAction(order, "Paid")}
                 >
                   {operation === "BUY" ? "Já paguei" : "Já enviei os criptoativos"}
                 </button>
@@ -146,9 +217,7 @@ export const CryptotechActiveOrders = ({
                   type="button"
                   className={buttonClass}
                   disabled={busy}
-                  onClick={() => {
-                    void act(order, "Concluido");
-                  }}
+                  onClick={() => requestAction(order, "Concluído")}
                 >
                   Concluir ordem
                 </button>
@@ -157,9 +226,7 @@ export const CryptotechActiveOrders = ({
                 type="button"
                 className="rounded-6 border border-red-700 px-4 py-2 text-red-700 disabled:opacity-50"
                 disabled={busy}
-                onClick={() => {
-                  void act(order, "cancel");
-                }}
+                onClick={() => requestAction(order, "cancel")}
               >
                 Cancelar ordem
               </button>
@@ -172,11 +239,21 @@ export const CryptotechActiveOrders = ({
           {cryptotechError(change.status.error ?? change.cancel.error)}
         </p>
       )}
-      {cancelOrder && (
+      {confirmation && (
         <ConfirmationModalButton
-          text="Excluir esta ordem? O cancelamento não estorna valores já enviados."
-          onConfirm={confirmCancel}
-          onCancel={() => setCancelOrder(null)}
+          text={
+            confirmation.action === "cancel"
+              ? "Excluir esta ordem? O cancelamento não estorna valores já enviados."
+              : confirmation.action === "Concluído"
+                ? "Concluir esta ordem após conferir o pagamento e a entrega dos ativos?"
+                : "Você já enviou o pagamento ou os criptoativos desta ordem?"
+          }
+          onConfirm={confirmAction}
+          onCancel={() => {
+            if (!busy && !locked.current) {
+              setConfirmation(null);
+            }
+          }}
           confirmDisabled={busy}
         />
       )}
