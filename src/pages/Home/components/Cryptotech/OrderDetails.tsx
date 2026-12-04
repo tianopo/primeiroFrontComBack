@@ -6,12 +6,14 @@ import {
   formatQuote,
   PIX_KEY,
   PRIVACY_URL,
+  splitCounterparty,
   TERMS_URL,
   type Account,
   type Calculation,
   type Fiat,
   type Operation,
 } from "./cryptotech";
+import { useAccessControl, normalizeRole } from "src/routes/context/AccessControl";
 export const buttonClass =
   "rounded-6 bg-blue-600 px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50";
 export const Detail = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -20,6 +22,32 @@ export const Detail = ({ label, children }: { label: string; children: ReactNode
     <strong className="break-all text-right">{children}</strong>
   </div>
 );
+const AccountNetworkDetails = ({
+  counterparty,
+  operation,
+  label,
+}: {
+  counterparty: string;
+  operation: Operation;
+  label: string;
+}) => {
+  const { acesso } = useAccessControl();
+  const { network, pixKey } = splitCounterparty(counterparty);
+
+  return (
+    <>
+      <Detail label={label}>{network}</Detail>
+
+      {normalizeRole(acesso) === "master" && operation === "SELL" && pixKey && (
+        <Detail label="Chave Pix da contraparte">
+          <span className="select-all break-all font-mono text-lg font-bold text-blue-900">
+            {pixKey}
+          </span>
+        </Detail>
+      )}
+    </>
+  );
+};
 export const PolicyLinks = () => (
   <>
     <a
@@ -95,7 +123,11 @@ export const OrderDetails = ({
     <Detail label={operation === "BUY" ? "Carteira de recebimento" : "Carteira cadastrada"}>
       {account.wallet}
     </Detail>
-    <Detail label="Rede blockchain">{account.network}</Detail>
+    <AccountNetworkDetails
+      counterparty={account.counterparty}
+      operation={operation}
+      label="Rede blockchain"
+    />
     <Detail label="Criptoativo">{formatAsset(asset)}</Detail>
     <Detail label="Valor bruto">{formatMoney(calculation.gross, fiat)}</Detail>
     <Detail label="Cotação ajustada aproximada">{formatQuote(calculation.unitPrice, fiat)}</Detail>
@@ -154,7 +186,11 @@ export const FinalReview = ({
     >
       {account.wallet}
     </Detail>
-    <Detail label="Rede cadastrada do cliente">{account.network}</Detail>
+    <AccountNetworkDetails
+      counterparty={account.counterparty}
+      operation={operation}
+      label="Rede cadastrada do cliente"
+    />
     <Detail label="Ajuste comercial aproximado, já incluído no preço">
       {calculation.feePercent.replace(".", ",")}% ({formatMoney(calculation.fee, fiat)})
     </Detail>

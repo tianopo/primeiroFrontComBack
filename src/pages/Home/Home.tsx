@@ -9,11 +9,8 @@ import { CryptotechTrading } from "./components/Cryptotech/CryptotechTrading";
 import { EditOrderModal } from "./components/EditOrderModal";
 import { GenerateContractButton } from "./components/GenerateContractButton";
 import { generateNfseLoteXlsx } from "./components/generateNfseLoteXlsx";
-import { generateSalesInvoiceCsv } from "./components/generateSalesInvoiceCsv";
-import { IN1888 } from "./components/IN1888";
 import { fortnigthlyFiduciaTable } from "./config/fortnigthlyFiduciaTable";
 import { handleCompraVendaDeCripto } from "./config/handleDeCripto";
-import { handleCompraVendaIN1888 } from "./config/handleDownload";
 import { handleReceipt } from "./config/handleReceipt";
 import { parseBRL, parseNum } from "./config/helpers";
 import { mensalFiduciaTable } from "./config/mensalFiduciaTable";
@@ -173,10 +170,6 @@ export const Home = () => {
     ? calculateTotals(filteredData)
     : { totalVendas: 0, totalCompras: 0, precoMedioCompra: 0, precoMedioVenda: 0 };
 
-  const handleGenerate = async () => {
-    handleCompraVendaIN1888(filteredData, acesso);
-  };
-
   useEffect(() => {
     if (data) {
       const uniqueBuyers = Array.from(
@@ -217,30 +210,6 @@ export const Home = () => {
 
   const showFortnightButton = diffDays >= 12 && diffDays <= 16;
   const showMonthlyButton = diffDays >= 27;
-
-  const exportSalesInvoiceCsv = () => {
-    if (!filteredData || filteredData.length === 0) {
-      alert("Nenhuma ordem filtrada para gerar o CSV de notas fiscais.");
-      return;
-    }
-
-    const result = generateSalesInvoiceCsv({
-      transactions: filteredData,
-      precoMedioCompraMensal: precoMedioCompra,
-      endDate: filterDates.endDate,
-      fileName: `notas-fiscais-vendas-${filterDates.startDate}_${filterDates.endDate}.csv`,
-      modeloNf: "nfse",
-      produtoCod: "S100",
-      produtoDescricao: "Promoção de Vendas de Ativos Digitais",
-      commissionMode: "dinamica",
-      comissaoFixaPercentual: 0.0025,
-      margemErroPorToken: 0.01,
-    });
-
-    if (!result) return;
-
-    setValorTotalNFE(result.totalValorNotas);
-  };
 
   const exportRpsNfseTxt = async () => {
     if (!filteredData || filteredData.length === 0) {
@@ -305,7 +274,6 @@ export const Home = () => {
       <div className="flex h-fit w-full flex-col gap-3 rounded-16 bg-white p-4 shadow-2xl">
         <div className="flex items-center gap-5">
           <h3 className="text-28 font-bold">Ordens</h3>
-          {acesso === "Master" && <Button onClick={() => setShowModal(true)}>IN1888</Button>}
         </div>
         <div className="flex flex-col items-center justify-center gap-4 md:flex-row">
           <InputX
@@ -339,7 +307,6 @@ export const Home = () => {
           </Button>
           {validationDates && (
             <>
-              <Button onClick={handleGenerate}>Gerar IN188</Button>
               <Button onClick={handleGenerateDeCriptoVendas}>Gerar DeCripto Vendas</Button>
               {acesso === "Master" && validationEmptyBuyers && (
                 <>
@@ -357,7 +324,6 @@ export const Home = () => {
           )}
           {validationDates && acesso === "Master" && (
             <>
-              <Button onClick={exportSalesInvoiceCsv}>Exportar CSV Nota Fiscal Vendas</Button>
               <Button onClick={exportRpsNfseTxt}>Exportar TXT RPS NFS-e V.002</Button>
               <Button
                 onClick={handleDownloadNotasXml}
@@ -478,12 +444,6 @@ export const Home = () => {
               </div>
             ))}
           </div>
-        )}
-
-        {showModal && (
-          <>
-            <IN1888 onClose={() => setShowModal(false)} />
-          </>
         )}
 
         {showDeleteConfirmation && transactionToDelete && (

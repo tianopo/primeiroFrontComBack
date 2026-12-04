@@ -36,6 +36,7 @@ export type Account = {
   counterparty: string;
   wallet: string;
   network: string;
+  pixKey: string;
 };
 export type Reference = {
   asset: Asset;
@@ -158,11 +159,34 @@ export const calculate = (
 };
 
 export const splitCounterparty = (counterparty: string) => {
-  const [wallet = "", ...parts] = counterparty.trim().split(/\s+/);
-  const network = parts.join(" ");
-  if (!wallet || !network)
-    throw new Error("Cadastre a conta CRYPTOTECH como 'endereçoDaCarteira rede'.");
-  return { wallet, network };
+  const value = counterparty.trim();
+
+  const bracketed = /^\[([^\[\]]+)\]\s*\[([^\[\]]+)\]\s*\[([^\[\]]+)\]$/.exec(value);
+
+  const invalid = () =>
+    new Error("Cadastre a conta CRYPTOTECH como 'endereçoDaCarteira rede chavePix'.");
+
+  let wallet: string;
+  let network: string;
+  let pixKey: string;
+
+  if (bracketed) {
+    wallet = bracketed[1].trim();
+    network = bracketed[2].trim();
+    pixKey = bracketed[3].trim();
+  } else {
+    if (/[\[\]]/.test(value)) throw invalid();
+
+    const parts = value.split(/\s+/);
+
+    wallet = parts.shift() ?? "";
+    network = parts.shift() ?? "";
+    pixKey = parts.join(" ");
+  }
+
+  if (!wallet || !network || !pixKey) throw invalid();
+
+  return { wallet, network, pixKey };
 };
 
 export const formatQuote = (value: string, fiat: string = "BRL"): string => {

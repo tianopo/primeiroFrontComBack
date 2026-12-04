@@ -151,6 +151,14 @@ export const CryptotechActiveOrders = ({
                 </Detail>
 
                 <Detail label="Rede blockchain">{address.network}</Detail>
+
+                {master && operation === "SELL" && address.pixKey && (
+                  <Detail label="Chave Pix da contraparte">
+                    <span className="select-all break-all font-mono text-lg font-bold text-blue-900">
+                      {address.pixKey}
+                    </span>
+                  </Detail>
+                )}
               </>
             ) : (
               <p className="my-2 font-semibold text-amber-800">
