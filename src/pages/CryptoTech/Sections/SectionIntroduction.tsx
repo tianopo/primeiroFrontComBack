@@ -35,34 +35,28 @@ export const SectionIntroduction = () => {
           busca
           options={[
             {
-              label: "Bybit Empresarial",
+              label: "Bybit",
               link: "https://www.bybit.com/en/fiat/trade/otc/profile/s839905d4dc8d447a8f5ff55859dcd1d0/USDT/BRL/item",
             },
             {
-              label: "Bybit Pessoal",
-              link: "https://www.bybit.com/pt-BR/fiat/trade/otc/profile/sa14f0f123e284b0abf336c9bd881a78e/USDT/BRL/item",
-            },
-            {
-              label: "Kucoin Empresarial",
+              label: "Kucoin",
               link: "https://www.kucoin.com/pt/otc/merchant?id=67a0d7b59fd9f300014ea947",
             },
             {
               label: "MEXC",
-              link: "https://www.mexc.com/buy-crypto/merchant?id=afbcd6761ac247098be08fc13ed95b62",
+              link: "https://www.mexc.com/buy-crypto/merchant/ab908cfcf2fe49269820d4e21727eaef",
             },
-            { label: "BingX", link: "https://bingx.paycat.com/pt-br/p2p/" },
-            { label: "HTX", link: "https://www.htx.com/en-us/fiat-crypto/trader/494495633" },
             {
               label: "Gate.io",
-              link: "https://www.gate.io/pt-br/p2p/user/txgGu6sVouzwLtBsDdTPYSQFatrieH",
+              link: "https://www.gate.com/pt-br/p2p/user/yoE7a2f5n5X1k8oHDA6MNFJAcMa4WX",
             },
             {
               label: "Bitget",
-              link: "https://www.bitget.com/pt/p2p-trade/user/beb64a7e8cb13851ad90",
+              link: "https://www.bitget.com/pt/p2p-trade/user/b0b24b718abb3c5fa097",
             },
             {
               label: "Binance",
-              link: "https://c2c.binance.com/pt-BR/advertiserDetail?advertiserNo=s0b103a333568300885ab7fbe69609d15",
+              link: "https://c2c.binance.com/pt-BR/advertiserDetail?advertiserNo=sa159a608455a3c908a7533dd32883c35",
             },
             {
               label: t("contactMyself"),
