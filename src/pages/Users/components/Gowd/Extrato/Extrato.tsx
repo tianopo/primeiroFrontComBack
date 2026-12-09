@@ -64,10 +64,14 @@ export const Extrato = ({
     accountId,
   });
 
-  const formattedBalance = Number(gowdBalance ?? 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
+  const saldoTotal = gowdBalance?.total ?? null;
+  const saldoBloqueado = gowdBalance?.frozen ?? null;
+  const saldoDisponivel = gowdBalance?.available ?? null;
+
+  const formattedBalance = saldoDisponivel !== null ? formatBRL(saldoDisponivel) : "Indisponível";
+
+  const formattedFrozenBalance =
+    saldoBloqueado !== null ? formatBRL(saldoBloqueado) : "Indisponível";
 
   const tabBtnClass = (tab: TabKey) =>
     `px-4 py-2 -mb-px border-b-2 transition-colors ${
@@ -196,9 +200,15 @@ export const Extrato = ({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h4 className="text-28 font-bold">{title}</h4>
 
-          <div className="mb-4 grid gap-3 md:grid-cols-3">
+          <div className="mb-4 grid gap-3 md:grid-cols-4">
             <strong>Saldo: {isLoading ? "Carregando..." : formattedBalance}</strong>
+
+            <strong className="text-yellow-600">
+              Bloqueio MED: {isLoading ? "Carregando..." : formattedFrozenBalance}
+            </strong>
+
             <strong className="text-green-700">Entradas: {formatBRL(totals.entradas)}</strong>
+
             <strong className="text-red-700">Saídas: {formatBRL(totals.saidas)}</strong>
           </div>
 
@@ -228,15 +238,17 @@ export const Extrato = ({
 
             <StatementFeesFilter checked={hideFees} onChange={handleChangeHideFees} />
 
-            <StatementExportButtons
-              items={allStatementItems}
-              startDate={applied.startDate}
-              endDate={applied.endDate}
-              balance={Number(gowdBalance ?? 0)}
-              entradas={totals.entradas}
-              saidas={totals.saidas}
-              taxas={feeTotal}
-            />
+            {saldoDisponivel !== null && (
+              <StatementExportButtons
+                items={allStatementItems}
+                startDate={applied.startDate}
+                endDate={applied.endDate}
+                balance={saldoDisponivel}
+                entradas={totals.entradas}
+                saidas={totals.saidas}
+                taxas={feeTotal}
+              />
+            )}
 
             <h5>{companyLabel}</h5>
             <h5>{pixKeyLabel}</h5>
