@@ -2,7 +2,8 @@ import { Copy } from "@phosphor-icons/react/dist/ssr";
 import { useState } from "react";
 import { Button } from "src/components/Buttons/Button";
 import { ConfirmationModalButton } from "src/components/Modal/ConfirmationModalButton";
-import { useAccessControl } from "src/routes/context/AccessControl";
+import { orderTypeForViewer } from "src/pages/Home/components/Cryptotech/cryptotech";
+import { normalizeRole, useAccessControl } from "src/routes/context/AccessControl";
 import { useAdvanceOrderStatus } from "../../hooks/Bybit/useAdvanceOrderStatus";
 
 type KeyType = "empresa" | "pessoal" | "cryptotech";
@@ -68,6 +69,8 @@ export const CryptotechOrders = ({
           const doc = order.User?.document || "Não informado";
           const apelido = nome;
 
+          const viewerType = orderTypeForViewer(order.tipo, normalizeRole(acesso) === "master");
+
           const isPending = order.status === "Pending";
           const isPaid = order.status === "Paid";
           return (
@@ -107,7 +110,7 @@ export const CryptotechOrders = ({
                   <strong>Ativo:</strong> {order.ativo}
                 </p>
                 <p>
-                  <strong>Tipo:</strong> {order.tipo}
+                  <strong>Tipo:</strong> {viewerType === "compras" ? "Compra" : "Venda"}
                 </p>
                 <p>
                   <strong>Quantidade:</strong> {order.quantidade}

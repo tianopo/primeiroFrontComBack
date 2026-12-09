@@ -84,6 +84,10 @@ export type CreateOrder = {
   moeda: "BRL";
   termsAccepted: true;
 };
+
+export const orderTypeForViewer = (tipo: Order["tipo"], master: boolean): Order["tipo"] =>
+  master ? tipo : tipo === "compras" ? "vendas" : "compras";
+
 export const record = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)

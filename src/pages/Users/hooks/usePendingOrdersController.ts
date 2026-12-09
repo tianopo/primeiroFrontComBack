@@ -6,6 +6,7 @@ import type { PixToolInitialValues } from "../components/Gowd/Pix/PixToolModal";
 import { TABS } from "../components/PendingOrders/utils/pendingOrdersConfig";
 import {
   buildBinanceOrderContext,
+  getCryptotechPartner,
   getEndToEnd,
   getOrdersByTab,
   getSavedTab,
@@ -13,6 +14,7 @@ import {
   isBitget,
   isBybit,
   isCpfCnpj,
+  isCryptotech,
   isGate,
   isMexc,
   legacyOrder,
@@ -39,6 +41,7 @@ import { useListPendingOrders } from "./Bybit/useListPendingOrders";
 import { useMarkOrderAsPaidBybit } from "./Bybit/useMarkOrderAsPaidBybit";
 import { useReleaseAssets } from "./Bybit/useReleaseAssets";
 import { useSendChatMessageBybit } from "./Bybit/useSendChatMessageBybit";
+import { useAdvanceCryptotechOrderStatus } from "./Cryptotech/useAdvanceCryptotechOrderStatus";
 import { useMarkOrderAsPaidGate } from "./Gate/useMarkOrderAsPaidGate";
 import { useReleaseGate } from "./Gate/useReleaseGate";
 import { useSendChatMessageGate } from "./Gate/useSendChatMessageGate";
@@ -88,6 +91,8 @@ export const usePendingOrdersController = () => {
   const { mutate: sendChatMessageMexc } = useSendChatMessageMexc();
   const { mutate: releaseGate, isPending: isReleaseGatePending } = useReleaseGate();
   const { mutate: markPaidGate, isPending: isMarkPaidGatePending } = useMarkOrderAsPaidGate();
+  const { mutate: advanceCryptotechStatus, isPending: isCryptotechStatusPending } =
+    useAdvanceCryptotechOrderStatus();
   const { mutate: sendChatMessageGate } = useSendChatMessageGate();
   const { acesso } = useAccessControl();
   const [activeTab, setActiveTab] = useState<TabKey>(getSavedTab);
@@ -131,7 +136,9 @@ export const usePendingOrdersController = () => {
       config: activeConfig,
     });
     setPixModalInitialValues({
-      pixKey: String(pagamento.find((p) => (p as { pix?: unknown })?.pix)?.pix ?? ""),
+      pixKey: isCryptotech(activeConfig)
+        ? getCryptotechPartner(order).pix
+        : String(pagamento.find((p) => (p as { pix?: unknown })?.pix)?.pix ?? ""),
       amount: String(order.valor ?? ""),
       orderId: String(order.id ?? ""),
       description: `Pagamento da ordem '${String(order.id ?? "")}'`,
@@ -154,7 +161,11 @@ export const usePendingOrdersController = () => {
       return;
     }
     try {
-      if (isBinance(config)) {
+      if (isCryptotech(config)) {
+        await waitForMutation((completion) => {
+          advanceCryptotechStatus({ orderId, status: "Paid" }, completion);
+        });
+      } else if (isBinance(config)) {
         await waitForMutation((completion) => {
           markPaidBinance(
             {
@@ -578,6 +589,30 @@ export const usePendingOrdersController = () => {
   };
   const handleConfirm = () => {
     if (!selectedOrder) return;
+    if (isCryptotech(modalConfig)) {
+      const orderId = String(selectedOrder.id ?? "").trim();
+      const side = Number(selectedOrder.side);
+      const status = Number(selectedOrder.status);
+      const markPaid = modalAction === "markPaid";
+
+      const allowed = markPaid
+        ? side === 0 && [10, 20].includes(status)
+        : [0, 1].includes(side) && status === 20;
+
+      if (acesso !== "Master" || isCryptotechStatusPending || !orderId || !allowed) {
+        return;
+      }
+
+      advanceCryptotechStatus(
+        {
+          orderId,
+          status: markPaid ? "Paid" : "Concluído",
+        },
+        { onSuccess: closeModal },
+      );
+
+      return;
+    }
     if (isBinance(modalConfig)) {
       if (modalAction === "markPaid") return confirmBinanceMarkPaid(selectedOrder);
       return confirmBinanceRelease(selectedOrder);
@@ -630,6 +665,8 @@ export const usePendingOrdersController = () => {
     isReleaseMexcPending,
     isMarkPaidGatePending,
     isReleaseGatePending,
+    isCryptotechStatusPending,
+    modalConfig,
     modalAction,
     openActionModal,
     openPixModal,

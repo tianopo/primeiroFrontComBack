@@ -17,6 +17,8 @@ export const isMexc = (config: TabConfig) => config.exchangeName === "MEXC";
 
 export const isGate = (config: TabConfig) => config.exchangeName === "Gate";
 
+export const isCryptotech = (config: TabConfig) => config.exchangeName === "Cryptotech";
+
 export const getEndToEnd = (value: unknown) => {
   if (typeof value === "string") return value.trim();
   if (!value || typeof value !== "object") return "";
@@ -88,6 +90,7 @@ export const getSavedTab = (): TabKey => {
   if (stored === "mexcEmpresa") return "mexcEmpresa";
   if (stored === "gateEmpresa") return "gateEmpresa";
   if (stored === "gatePessoal") return "gatePessoal";
+  if (stored === "cryptotech") return "cryptotech";
 
   return "bybitCryptotech";
 };
@@ -161,6 +164,14 @@ export const statusLabel = (config: TabConfig, status: unknown) => {
     return String(status ?? "N/A");
   }
 
+  if (isCryptotech(config)) {
+    if (n === 10) return "Pendente";
+    if (n === 20) return "Pago / aguardando conclusão manual";
+    if (n === 40) return "Concluída";
+
+    return String(status ?? "N/A");
+  }
+
   if (n === 10) return "Pendente";
   if (n === 20) return "Pago / Aguardando liberação";
   if (n === 30) return "Apelando";
@@ -170,6 +181,13 @@ export const statusLabel = (config: TabConfig, status: unknown) => {
 
 export const canActByStatus = (config: TabConfig, order: OrderLike, isBuyOrder: boolean) => {
   const status = Number(order.status);
+
+  if (isCryptotech(config)) {
+    return (
+      [0, 1].includes(Number(order.side)) &&
+      (isBuyOrder ? [10, 20].includes(status) : status === 20)
+    );
+  }
 
   if (isBinance(config)) return isBuyOrder ? status === 1 : status === 2;
 
@@ -193,3 +211,20 @@ export const buildBinanceOrderContext = (order: OrderLike) => ({
   counterpartyName:
     Number(order.side) === 1 ? String(order.comprador ?? "") : String(order.vendedor ?? ""),
 });
+
+export const getCryptotechPartner = (order: OrderLike) => {
+  const user =
+    order.User && typeof order.User === "object" && !Array.isArray(order.User)
+      ? (order.User as Record<string, unknown>)
+      : {};
+
+  const nickname = String(user.counterparty ?? order.apelido ?? "").trim();
+
+  const [wallet = "", network = "", pix = ""] = nickname.split(/\s+/);
+
+  const nome = String(
+    user.name ?? user.Name ?? (Number(order.side) === 0 ? order.vendedor : order.comprador) ?? "",
+  ).trim();
+
+  return { wallet, network, pix, nome, nickname };
+};

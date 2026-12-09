@@ -66,4 +66,11 @@ export const TABS: TabConfig[] = [
     exchangeName: "Gate",
     registerExchange: "Gate.IO https://www.gate.io/ AE",
   },
+  {
+    tab: "cryptotech",
+    keyType: "empresa",
+    label: "Cryptotech",
+    exchangeName: "Cryptotech",
+    registerExchange: "CRYPTOTECH https://www.cryptotechdev.com/ BR",
+  },
 ];

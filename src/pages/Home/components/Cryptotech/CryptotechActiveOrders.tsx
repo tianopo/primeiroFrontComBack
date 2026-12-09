@@ -7,6 +7,7 @@ import {
   BSC_ADDRESS,
   formatAsset,
   formatMoney,
+  orderTypeForViewer,
   PIX_KEY,
   record,
   splitCounterparty,
@@ -91,7 +92,11 @@ export const CryptotechActiveOrders = ({
       {!visible.length && <p>Nenhuma ordem Pending ou Paid.</p>}
       {visible.map((order) => {
         const metadata = record(order.detalhes);
+        // Operação do cliente: utilizada nas instruções de Pix e carteira.
         const operation = order.tipo === "vendas" ? "BUY" : "SELL";
+
+        // Operação de quem está visualizando a ordem.
+        const viewerType = orderTypeForViewer(order.tipo, master);
 
         const registeredNicknames = [
           ...new Set(
@@ -135,8 +140,8 @@ export const CryptotechActiveOrders = ({
                 ? "Pending — aguardando envio"
                 : "Paid — aguardando conferência"}
             </Detail>
-            <Detail label="Operação do cliente">
-              {operation === "BUY" ? "Compra" : "Venda"} de {formatAsset(order.ativo)}
+            <Detail label={master ? "Operação da Cryptotech" : "Sua operação"}>
+              {viewerType === "compras" ? "Compra" : "Venda"} de {formatAsset(order.ativo)}
             </Detail>
             <Detail label="Nome completo">{order.User?.name ?? "Não informado"}</Detail>
             <Detail label="Documento">{order.User?.document ?? "Não informado"}</Detail>
@@ -152,7 +157,7 @@ export const CryptotechActiveOrders = ({
 
                 <Detail label="Rede blockchain">{address.network}</Detail>
 
-                {master && operation === "SELL" && address.pixKey && (
+                {master && order.tipo === "compras" && address.pixKey && (
                   <Detail label="Chave Pix da contraparte">
                     <span className="select-all break-all font-mono text-lg font-bold text-blue-900">
                       {address.pixKey}
@@ -217,7 +222,7 @@ export const CryptotechActiveOrders = ({
                   disabled={busy}
                   onClick={() => requestAction(order, "Paid")}
                 >
-                  {operation === "BUY" ? "Já paguei" : "Já enviei os criptoativos"}
+                  {viewerType === "compras" ? "Já paguei" : "Já enviei os criptoativos"}
                 </button>
               )}
               {master && order.status === "Paid" && (

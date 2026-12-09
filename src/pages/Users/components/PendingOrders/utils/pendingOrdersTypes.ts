@@ -11,7 +11,8 @@ export type TabKey =
   | "mexcPessoal"
   | "mexcEmpresa"
   | "gateEmpresa"
-  | "gatePessoal";
+  | "gatePessoal"
+  | "cryptotech";
 
 export type ExchangeKeyType = BybitKeyType | "binance";
 
@@ -23,7 +24,7 @@ export type TabConfig = {
   tab: TabKey;
   keyType: ExchangeKeyType;
   label: string;
-  exchangeName: "Bybit" | "Binance" | "Bitget" | "MEXC" | "Gate";
+  exchangeName: "Bybit" | "Binance" | "Bitget" | "MEXC" | "Gate" | "Cryptotech";
   registerExchange: string;
 };
 

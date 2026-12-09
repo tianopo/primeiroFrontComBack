@@ -20,7 +20,7 @@ import { useListTransactionsInDate } from "./hooks/useListTransactionsInDate";
 import { useUpdateOrder } from "./hooks/useUpdateOrder";
 
 export const Home = () => {
-  const { acesso } = useAccessControl();
+  const { acesso, hydrated } = useAccessControl();
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const today = () => new Date().toISOString().slice(0, 10);
@@ -31,7 +31,6 @@ export const Home = () => {
     const now = today();
     return { startDate: now, endDate: now };
   });
-  const [showModal, setShowModal] = useState(false);
   const [buyer, setBuyer] = useState("");
   const [users, setUsers] = useState<string[]>([]);
   const [visibleExchanges, setVisibleExchanges] = useState<{ [key: string]: boolean }>({});
@@ -180,6 +179,19 @@ export const Home = () => {
     }
   }, [data]);
 
+  useEffect(() => {
+    if (!hydrated || acesso !== "User") return;
+
+    const dates = {
+      startDate: "2024-06-21",
+      endDate: "3000-12-31",
+    };
+
+    setFilterDates(dates);
+    setStartDate(dates.startDate);
+    setEndDate(dates.endDate);
+  }, [hydrated, acesso]);
+
   // Função para agrupar transações por exchange
   const groupByExchange = (transactions: any[]) => {
     return transactions.reduce((acc: any, transaction: any) => {
@@ -307,7 +319,7 @@ export const Home = () => {
           </Button>
           {validationDates && (
             <>
-              <Button onClick={handleGenerateDeCriptoVendas}>Gerar DeCripto Vendas</Button>
+              <Button onClick={handleGenerateDeCriptoVendas}>Gerar DeCripto</Button>
               {acesso === "Master" && validationEmptyBuyers && (
                 <>
                   {showFortnightButton && (

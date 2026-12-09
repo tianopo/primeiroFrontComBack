@@ -18,6 +18,7 @@ import {
   brl,
   canActByStatus,
   complianceState,
+  getCryptotechPartner,
   getEndToEnd,
   getOrdersByTab,
   isBinance,
@@ -25,6 +26,7 @@ import {
   isBotCancel,
   isBybit,
   isCpfCnpj,
+  isCryptotech,
   isGate,
   isMexc,
   onlyDigits,
@@ -56,6 +58,8 @@ export const PendingOrders = ({ setForm, setInitialRegisterData }: PendingOrders
     isReleaseMexcPending,
     isMarkPaidGatePending,
     isReleaseGatePending,
+    isCryptotechStatusPending,
+    modalConfig,
     modalAction,
     openActionModal,
     openPixModal,
@@ -110,6 +114,9 @@ export const PendingOrders = ({ setForm, setInitialRegisterData }: PendingOrders
         <div className="mt-2 flex flex-wrap gap-2 overflow-visible">
           {orders.map((order) => {
             const isBuyOrder = Number(order.side) === 0;
+            const crypto = isCryptotech(activeConfig);
+            const partner = crypto ? getCryptotechPartner(order) : null;
+
             const compliance = (order.compliance ?? null) as Record<string, unknown> | null;
             const orderDocument = String(order.documento ?? "");
             const complianceDocument = String(compliance?.documento ?? "");
@@ -119,7 +126,21 @@ export const PendingOrders = ({ setForm, setInitialRegisterData }: PendingOrders
                 ? complianceDocument
                 : "";
             const mensagens = Array.isArray(order.mensagens) ? order.mensagens : [];
-            const pagamento = Array.isArray(order.pagamento) ? order.pagamento : [];
+            const pagamento = crypto
+              ? isBuyOrder && partner?.pix
+                ? [
+                    {
+                      nome: partner.nome,
+                      pix: partner.pix,
+                      paymentType: "",
+                      mensagem: "",
+                      telefone: "",
+                    },
+                  ]
+                : []
+              : Array.isArray(order.pagamento)
+                ? order.pagamento
+                : [];
             const [cardClass, badgeClass, badgeLabel] = complianceState(compliance);
             const isPendingAny =
               isMarkPaidBybitPending ||
@@ -129,9 +150,10 @@ export const PendingOrders = ({ setForm, setInitialRegisterData }: PendingOrders
               isMarkPaidGatePending ||
               isReleaseBinancePending ||
               isReleaseBitgetPending ||
-              isReleaseBitgetPending ||
+              isMarkPaidBitgetPending ||
               isReleaseMexcPending ||
-              isReleaseGatePending;
+              isReleaseGatePending ||
+              isCryptotechStatusPending;
             const requiresMessages = !isBitget(activeConfig);
             const disabledAction =
               isPendingAny ||
@@ -262,9 +284,24 @@ export const PendingOrders = ({ setForm, setInitialRegisterData }: PendingOrders
                 )}
                 <Button
                   disabled={disabledAction}
-                  onClick={() => openActionModal(order, isBuyOrder ? "markPaid" : "release")}
+                  onClick={() =>
+                    openActionModal(
+                      order,
+                      crypto && Number(order.status) === 20
+                        ? "release"
+                        : isBuyOrder
+                          ? "markPaid"
+                          : "release",
+                    )
+                  }
                 >
-                  {statusLabel(activeConfig, order.status)}
+                  {crypto
+                    ? Number(order.status) === 20
+                      ? "Conferir e concluir ordem"
+                      : isBuyOrder
+                        ? "Já paguei o Pix"
+                        : "Aguardando pagamento do cliente"
+                    : statusLabel(activeConfig, order.status)}
                 </Button>
                 {openedComplianceOrderId === String(order.id) && compliance && (
                   <div className="absolute left-[calc(100%+12px)] top-0 z-50">
@@ -291,6 +328,7 @@ export const PendingOrders = ({ setForm, setInitialRegisterData }: PendingOrders
           )} no valor de ${String(selectedOrder.valor ?? "")} ${String(selectedOrder.moeda ?? "")}?`}
           onConfirm={handleConfirmWithRedisVerification}
           onCancel={closeModal}
+          confirmDisabled={isCryptotechStatusPending}
           showExtra
           extra={
             <StatementRedisPanel

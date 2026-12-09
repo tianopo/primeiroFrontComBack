@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { api } from "src/config/api";
 import { apiRoute } from "src/routes/api";
@@ -19,7 +20,6 @@ import {
   type Reference,
   type Status,
 } from "../components/Cryptotech/cryptotech";
-import { useRef, useState, useEffect } from "react";
 export const cryptotechError = (error: unknown): string => {
   const body = isAxiosError<unknown>(error) ? record(error.response?.data) : {};
   const message: unknown =
@@ -123,10 +123,19 @@ export const useCryptotechOrders = (session: string) =>
     refetchOnMount: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    refetchInterval: (query) =>
-      query.state.data?.some((order) => order.status === "Pending" || order.status === "Paid")
-        ? 60_000
-        : false,
+    refetchInterval: (query) => {
+      const orders = query.state.data ?? [];
+
+      if (orders.some((order) => order.status === "Paid")) {
+        return 15_000;
+      }
+
+      if (orders.some((order) => order.status === "Pending")) {
+        return 60_000;
+      }
+
+      return false;
+    },
   });
 export const useCreateCryptotechOrder = (session: string) => {
   const client = useQueryClient();

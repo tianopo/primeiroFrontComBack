@@ -78,21 +78,9 @@ type DeCriptoParty = {
 
 type HandleCompraVendaDeCriptoOptions = {
   /**
-
-   * Quando true, gera somente os registros 0120, ou seja,
-
-   * somente as vendas feitas pelo declarante.
-
-   *
-
-   * Isso respeita o acesso:
-
-   * - Master/Cryptotech: item.tipo === "vendas"
-
-   * - User: item.tipo === "compras", porque nesse caso o usuário vendeu para a Cryptotech
-
+   * Quando true, exporta somente as vendas do declarante:
+   * item.tipo === "vendas", já ajustado pelo backend.
    */
-
   onlyDeclaredSales?: boolean;
 
   /**
@@ -200,42 +188,17 @@ const resolveOperacaoData = (item: DeCriptoTransaction) => {
 };
 
 /**
-
- * Na base atual, item.tipo está na visão da Cryptotech:
-
- * - compras: Cryptotech comprou do usuário
-
- * - vendas: Cryptotech vendeu para o usuário
-
- *
-
- * Para acesso User, a visão precisa inverter:
-
- * - se a Cryptotech comprou, o usuário vendeu => 0120
-
- * - se a Cryptotech vendeu, o usuário comprou => 0110
-
+ * O tipo já vem ajustado pelo backend para quem solicitou a listagem.
  */
-
-const resolveDeCriptoRecordType = (
-  transaction: DeCriptoTransaction,
-
-  acesso?: DeCriptoAcesso,
-): DeCriptoRecordType | null => {
+const resolveDeCriptoRecordType = (transaction: DeCriptoTransaction): DeCriptoRecordType | null => {
   const tipo = String(transaction?.tipo ?? "")
     .trim()
-
     .toLowerCase();
 
-  if (tipo !== "compras" && tipo !== "vendas") return null;
+  if (tipo === "compras") return "0110";
+  if (tipo === "vendas") return "0120";
 
-  const isUserAccess = acesso === "User";
-
-  if (isUserAccess) {
-    return tipo === "compras" ? "0120" : "0110";
-  }
-
-  return tipo === "compras" ? "0110" : "0120";
+  return null;
 };
 
 const resolvePartyFromTransaction = (item: DeCriptoTransaction): DeCriptoParty => {
@@ -660,7 +623,7 @@ export const handleCompraVendaDeCripto = (
       .trim()
       .toLowerCase();
     const ordem = obsOrdem(item, index);
-    const recordType = resolveDeCriptoRecordType(item, acesso);
+    const recordType = resolveDeCriptoRecordType(item);
 
     if (!recordType) {
       erros.push(`Ordem ${ordem}: tipo de operação inválido: ${tipo || "vazio"}.`);
