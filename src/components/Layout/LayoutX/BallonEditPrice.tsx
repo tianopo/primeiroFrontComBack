@@ -16,6 +16,8 @@ const INITIAL_FORM: TOffsetForm = {
   bitgetBuyOffset: "0.10",
   gateSellOffset: "0.10",
   gateBuyOffset: "0.10",
+  cryptotechSellOffset: "0.10",
+  cryptotechBuyOffset: "0.10",
 };
 
 export const BallonEditPrice = () => {
@@ -38,6 +40,8 @@ export const BallonEditPrice = () => {
         bitgetBuyOffset: String(data.bitgetBuyOffset),
         gateSellOffset: String(data.gateSellOffset),
         gateBuyOffset: String(data.gateBuyOffset),
+        cryptotechSellOffset: String(data.cryptotechSellOffset),
+        cryptotechBuyOffset: String(data.cryptotechBuyOffset),
       });
     }
   }, [data]);
@@ -71,6 +75,8 @@ export const BallonEditPrice = () => {
       bitgetBuyOffset: parseNumber(form.bitgetBuyOffset),
       gateSellOffset: parseNumber(form.gateSellOffset),
       gateBuyOffset: parseNumber(form.gateBuyOffset),
+      cryptotechSellOffset: parseNumber(form.cryptotechSellOffset),
+      cryptotechBuyOffset: parseNumber(form.cryptotechBuyOffset),
     };
 
     const hasInvalid = Object.values(payload).some((value) => !Number.isFinite(value));
@@ -84,7 +90,7 @@ export const BallonEditPrice = () => {
 
   const summary = isLoading
     ? "Carregando..."
-    : `BINANCE___ SELL: ${form.binanceSellOffset} BUY: ${form.binanceBuyOffset} | BYBIT_____ SELL: ${form.bybitSellOffset} BUY: ${form.bybitBuyOffset} | MEXC______ SELL: ${form.mexcSellOffset} BUY: ${form.mexcBuyOffset} | BITGET____ SELL: ${form.bitgetSellOffset} BUY: ${form.bitgetBuyOffset} | GATE______ SELL: ${form.gateSellOffset} BUY: ${form.gateBuyOffset} `;
+    : `BINANCE___ SELL: ${form.binanceSellOffset} BUY: ${form.binanceBuyOffset} | BYBIT_____ SELL: ${form.bybitSellOffset} BUY: ${form.bybitBuyOffset} | MEXC______ SELL: ${form.mexcSellOffset} BUY: ${form.mexcBuyOffset} | BITGET____ SELL: ${form.bitgetSellOffset} BUY: ${form.bitgetBuyOffset} | GATE______ SELL: ${form.gateSellOffset} BUY: ${form.gateBuyOffset} | CRYPTOTECH SELL: ${form.cryptotechSellOffset} BUY: ${form.cryptotechBuyOffset} `;
 
   const renderSection = (
     title: string,
@@ -160,6 +166,7 @@ export const BallonEditPrice = () => {
             {renderSection("Mexc", "mexcSellOffset", "mexcBuyOffset")}
             {renderSection("Bitget", "bitgetSellOffset", "bitgetBuyOffset")}
             {renderSection("Gate", "gateSellOffset", "gateBuyOffset")}
+            {renderSection("Cryptotech", "cryptotechSellOffset", "cryptotechBuyOffset")}
           </div>
 
           <button

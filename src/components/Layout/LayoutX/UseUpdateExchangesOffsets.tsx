@@ -15,6 +15,8 @@ export interface IExchangeOffsets {
   bitgetBuyOffset: number;
   gateSellOffset: number;
   gateBuyOffset: number;
+  cryptotechSellOffset: number;
+  cryptotechBuyOffset: number;
 }
 
 export const useUpdateExchangeOffsets = () => {
